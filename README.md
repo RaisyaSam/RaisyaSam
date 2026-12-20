@@ -1,72 +1,115 @@
-<div align="center">
+# Hi, I’m Raisya Sam.
 
-# Hi, I'm Raisya 👋
+I’m a **Data Engineer based in Malaysia**. I build pipelines for financial data, from the first file landing in storage to the figures a team signs off at day’s end.
 
-**Data Engineering & Analytics**
+When a pipeline finishes successfully, my next question is usually *what did the checks actually prove?*
 
-Building reliable data pipelines and turning raw data into meaningful insights.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/still.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/night.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/day.svg">
+  <img src="assets/still.svg" width="720" alt="Raisya watches a payment move from source through ingestion and transformation. A failed record returns from quarantine for validation before entering the warehouse.">
+</picture>
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
-![Scala](https://img.shields.io/badge/Scala-DC322F?style=flat-square&logo=scala&logoColor=white)
-![SQL](https://img.shields.io/badge/SQL-475569?style=flat-square)
-![DuckDB](https://img.shields.io/badge/DuckDB-FFF000?style=flat-square&logo=duckdb&logoColor=black)
-![Git](https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white)
+## The RM0.00 Mystery
 
-</div>
+A synthetic day-end report from a Malaysian payment processor shows a **net difference of RM0.00**.
 
----
+| Source | Count | Value |
+| :--- | ---: | ---: |
+| Bank | 10,000 | RM1,250,000 |
+| Settlements | 10,000 | RM1,250,000 |
 
-### About me
+**Everything balances. Would you sign off on this report?**
 
-I'm interested in the intersection of data engineering, analytics and financial markets. My projects explore how to collect, transform, validate and model data for reproducible analysis.
+<details>
+<summary>01　Check the transaction count</summary>
 
-### Featured projects
+There are 10,000 rows on each side. But a settlement reference identifies a payout. How many *distinct payment IDs* did the processor return?
 
-#### [SettleTrace · Financial Data Reconciliation & Reliability](https://github.com/RaisyaSam/SettleTrace)
+</details>
 
-**10,000 payments. 10,000 settlements. RM0.00 net difference. Can the bank close the day?**
+<details>
+<summary>02　Validate the total settlement amount</summary>
 
-I built SettleTrace to investigate how payment errors can hide in matching totals. In this synthetic Malaysian banking simulation, one RM125 payment goes unsettled and another settles twice. Matching individual payment references reveals **RM250 in gross discrepancies**.
+Both sides sum to 125,000,000 sen. The signed difference is **RM0.00**. An overpayment and a shortfall can still cancel each other out.
 
-- Generate 100,000 synthetic payments per day across DuitNow, FPX, card and QR channels.
-- Reconcile bank, gateway, settlement and ledger records using integer sen.
-- Simulate ten incidents and replay corrected batches without duplicating payments.
+</details>
 
-[![SettleTrace dashboard showing one missing and one duplicate settlement](https://raw.githubusercontent.com/RaisyaSam/SettleTrace/main/screenshots/overview.png)](https://github.com/RaisyaSam/SettleTrace)
+<details>
+<summary>03　Inspect individual payment IDs</summary>
 
-**Stack** · Python · SQL · Airflow · dbt · DuckDB · MinIO · Docker · Streamlit
+Only 9,999 distinct payment IDs came back. Here are the two rows worth tracing.
 
-[Explore the project](https://github.com/RaisyaSam/SettleTrace) · [Review the reconciliation SQL](https://github.com/RaisyaSam/SettleTrace/blob/main/reconciliation/check.sql) · [View CI results](https://github.com/RaisyaSam/SettleTrace/actions/workflows/validate.yml)
+| Bank ID | Expected | Settlement references | Paid |
+| --- | ---: | --- | ---: |
+| P041 | RM125 | — | RM0 |
+| P042 | RM125 | SP042, S-extra | RM250 |
 
+</details>
 
-#### [Crypto vs. Traditional Assets Pipeline](https://github.com/RaisyaSam/Coingecko)
+<details>
+<summary>04　Reveal the discrepancy</summary>
 
-An end-to-end Python pipeline for comparing cryptocurrency and traditional financial assets.
+P041 never settled. P042 settled twice. Adding the magnitudes of −RM125 and +RM125 gives **RM250 in gross discrepancies**. The two errors need separate corrections before sign-off.
 
-- Ingests market data from CoinGecko and Massive APIs.
-- Stores raw and processed datasets in Parquet and models analytics in DuckDB.
-- Calculates returns, rolling volatility and correlations with Bitcoin.
-- Validates data quality and supports repeatable loads and historical backfills.
+</details>
 
-**Stack:** Python · SQL · DuckDB · Parquet · REST APIs
+<details>
+<summary>05　Read the SQL</summary>
 
-### What I work with
+I count payouts before joining so a second payout cannot double the expected amount. A full join also catches settlements with no bank record.
 
-| Data engineering | Analytics | Development |
-| :--- | :--- | :--- |
-| ETL pipelines | Financial metrics | Python |
-| API ingestion | Exploratory analysis | Scala |
-| Dimensional modeling | Time-series analysis | Git |
-| Data quality & validation | SQL | GitHub |
-
-### My approach
-
-```text
-Collect → Validate → Transform → Model → Analyze
+```sql
+WITH paid AS (
+  SELECT id, count(*) AS payouts, sum(sen) AS received
+  FROM settlements GROUP BY id
+)
+SELECT id, coalesce(payouts, 0) AS payouts,
+       coalesce(received, 0) - coalesce(sen, 0) AS delta_sen
+FROM payments FULL OUTER JOIN paid USING (id)
+WHERE payouts IS DISTINCT FROM 1 OR sen IS DISTINCT FROM received;
 ```
 
-<div align="center">
+[Run this self-contained DuckDB example](investigation/case.sql) · [Replay the correction](investigation/recover.sql)
 
-[Explore my repositories](https://github.com/RaisyaSam?tab=repositories)
+</details>
 
-</div>
+<details>
+<summary>06　Recover the affected records</summary>
+
+Keep the original delivery for audit. Confirm both references with the processor before changing the reporting copy. Replace the two affected IDs in one transaction, rerun the controls and replay the correction a second time.
+
+[The test](investigation/check.py) requires 10,000 unique payouts and zero exceptions on both runs. This compact example has its own amounts. SettleTrace reproduces the same fault across a different mix of payments.
+
+</details>
+
+## Selected work
+
+**[SettleTrace](https://github.com/RaisyaSam/SettleTrace)** · Financial reconciliation\
+I built a synthetic banking platform to trace missing payments across gateway, settlement and ledger records. The tricky part was distinguishing a replayed file from a genuinely duplicated payout. I use file checksums for one and payment references for the other.
+
+[Reconciliation SQL](https://github.com/RaisyaSam/SettleTrace/blob/main/reconciliation/check.sql) · [Incident playbook](https://github.com/RaisyaSam/SettleTrace/blob/main/docs/incidents/README.md) · [Airflow and MinIO test runs](https://github.com/RaisyaSam/SettleTrace/actions/workflows/validate.yml)
+
+**[Coingecko](https://github.com/RaisyaSam/Coingecko)** · Market data\
+How do you compare Bitcoin with assets that take weekends off? I use Python to ingest prices from CoinGecko and Massive, keep the history in Parquet and model returns, volatility and correlations in DuckDB. The choice of trading dates matters as much as the formula.
+
+## How I work
+
+| Stage | Engineering decisions |
+| :--- | :--- |
+| Ingest | Schedule batch and incremental loads with Apache Airflow. Retain source files in AWS S3 for replay. |
+| Model | Use Python, SQL, Apache Spark and dbt to turn source records into Snowflake models with a clear grain. |
+| Verify | Test completeness, reconcile individual payments and monitor freshness. Run automated checks in CI/CD. |
+| Recover | Isolate the affected dates, automate the backfill and compare results before releasing the correction. |
+
+<details>
+<summary><code>SELECT * FROM raisya</code></summary>
+
+```sql
+SELECT 'Which check would have caught this yesterday?' AS next_question;
+```
+
+</details>
+
+[More work on GitHub](https://github.com/RaisyaSam?tab=repositories) · [Discuss a reconciliation case](https://github.com/RaisyaSam/SettleTrace/issues)
