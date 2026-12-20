@@ -20,7 +20,24 @@ Building reliable data pipelines and turning raw data into meaningful insights.
 
 I'm interested in the intersection of data engineering, analytics and financial markets. My projects explore how to collect, transform, validate and model data for reproducible analysis.
 
-### Featured project
+### Featured projects
+
+#### [SettleTrace · Financial Data Reconciliation & Reliability](https://github.com/RaisyaSam/SettleTrace)
+
+**10,000 payments. 10,000 settlements. RM0.00 net difference. Can the bank close the day?**
+
+I built SettleTrace to investigate how payment errors can hide in matching totals. In this synthetic Malaysian banking simulation, one RM125 payment goes unsettled and another settles twice. Matching individual payment references reveals **RM250 in gross discrepancies**.
+
+- Generate 100,000 synthetic payments per day across DuitNow, FPX, card and QR channels.
+- Reconcile bank, gateway, settlement and ledger records using integer sen.
+- Simulate ten incidents and replay corrected batches without duplicating payments.
+
+[![SettleTrace dashboard showing one missing and one duplicate settlement](https://raw.githubusercontent.com/RaisyaSam/SettleTrace/main/screenshots/overview.png)](https://github.com/RaisyaSam/SettleTrace)
+
+**Stack** · Python · SQL · Airflow · dbt · DuckDB · MinIO · Docker · Streamlit
+
+[Explore the project](https://github.com/RaisyaSam/SettleTrace) · [Review the reconciliation SQL](https://github.com/RaisyaSam/SettleTrace/blob/main/reconciliation/check.sql) · [View CI results](https://github.com/RaisyaSam/SettleTrace/actions/workflows/validate.yml)
+
 
 #### [Crypto vs. Traditional Assets Pipeline](https://github.com/RaisyaSam/Coingecko)
 
