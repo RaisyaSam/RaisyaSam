@@ -1,19 +1,61 @@
-# Hi, I’m Raisya Sam.
+# Hi, I'm Raisya Sam.
 
-I’m a **Data Engineer based in Malaysia**. I build pipelines for financial data, from the first file landing in storage to the figures a team signs off at day’s end.
+I'm a **Data Engineer based in Malaysia**. I build data pipelines, design data models and automate the workflows that keep cloud data warehouses up to date.
 
-When a pipeline finishes successfully, my next question is usually *what did the checks actually prove?*
+I use Python and SQL for data processing, Apache Spark for distributed workloads and Airflow for orchestration. I build and test models in Snowflake with dbt.
+
+When I design a pipeline, I ask myself, *What happens if yesterday’s batch runs twice?* That question shapes how I choose record keys, handle late data and recover a single day without rebuilding the entire warehouse.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/still.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/night.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/day.svg">
-  <img src="assets/still.svg" width="720" alt="Raisya watches a payment move from source through ingestion and transformation. A failed record returns from quarantine for validation before entering the warehouse.">
+  <img src="assets/still.svg" width="720" alt="Raisya follows a record through ingestion and transformation. After a failed check, the record is quarantined, corrected and validated before it reaches the warehouse.">
 </picture>
 
-[SettleTrace](https://github.com/RaisyaSam/SettleTrace) · [AeroFlow](https://github.com/RaisyaSam/AeroFlow) · [Coingecko](https://github.com/RaisyaSam/Coingecko)
+## Selected engineering projects
 
-## The RM0.00 Mystery
+I built these personal projects to explore how different systems handle late, duplicated or missing data.
+
+**[AeroFlow](https://github.com/RaisyaSam/AeroFlow) · Spark optimisation and aviation lakehouse design**
+
+Two synthetic datasets each contain 200 boardings. One covers two flights, the other three. My Scala and Spark pipeline counts flights from operating records and updates passenger journeys incrementally in Apache Iceberg.
+
+**[SettleTrace](https://github.com/RaisyaSam/SettleTrace) · Reconciliation and recovery**
+
+In this banking simulation, file checksums identify repeat deliveries and payment references reveal duplicate payouts. I automated the checks and recovery workflow so a corrected batch can be replayed safely.
+
+**[Coingecko](https://github.com/RaisyaSam/Coingecko) · API ingestion and time-series modelling**
+
+I use Python to collect daily prices from the CoinGecko and Massive APIs, store the history in Parquet and model returns, volatility and correlations in DuckDB.
+
+## Technical expertise
+
+In my work with financial data, I schedule incremental loads with Airflow, retain source files in S3 for replay and check completeness before releasing a backfill.
+
+- **Languages and processing** — Python, SQL, Scala and Apache Spark
+- **Data platforms and storage** — Snowflake, AWS S3, DuckDB and Parquet
+- **Transformation and orchestration** — ETL and ELT pipelines, dbt and Apache Airflow
+- **Data architecture** — Dimensional modelling, data warehousing, incremental processing and distributed systems
+- **Reliability and engineering** — Validation, observability, automated testing, performance optimisation, recovery, Git, Docker and CI/CD
+
+## Engineering Investigations
+
+<details>
+<summary>Why did one Spark task take longer than the rest?</summary>
+
+In AeroFlow, a late passenger manifest can change the load without changing the flight count. In a separate performance test, I looked at how one busy hub affected a join between passenger events and airport records.
+
+Of a million synthetic passenger events, 854,422 originated in Kuala Lumpur. Spark grouped them by origin, sending all of them and one airport record to the same reducer. Four of the eight reducers received no records.
+
+That left one task with 854,423 shuffle records. Broadcasting the nine-row airport lookup to both workers cut the median join time from **1,258 ms to 682 ms** in this two-worker Docker experiment.
+
+[View the flight network](https://github.com/RaisyaSam/AeroFlow/blob/main/screenshots/network.png) · [Inspect the Spark benchmark](https://github.com/RaisyaSam/AeroFlow/blob/main/docs/performance/README.md) · [Replay an Iceberg correction](https://github.com/RaisyaSam/AeroFlow/blob/main/docs/iceberg.md)
+
+</details>
+
+<details>
+<summary>The RM0.00 Mystery — would you sign off on matching totals?</summary>
 
 A synthetic day-end report from a Malaysian payment processor shows a **net difference of RM0.00**.
 
@@ -86,31 +128,20 @@ Keep the original delivery for audit. Confirm both references with the processor
 
 </details>
 
-## Selected work
-
-**[SettleTrace](https://github.com/RaisyaSam/SettleTrace)** · Financial reconciliation\
-I built a synthetic banking platform to trace missing payments across gateway, settlement and ledger records. The tricky part was distinguishing a replayed file from a genuinely duplicated payout. I use file checksums for one and payment references for the other.
-
 [Reconciliation SQL](https://github.com/RaisyaSam/SettleTrace/blob/main/reconciliation/check.sql) · [Incident playbook](https://github.com/RaisyaSam/SettleTrace/blob/main/docs/incidents/README.md) · [Airflow and MinIO test runs](https://github.com/RaisyaSam/SettleTrace/actions/workflows/validate.yml)
 
-**[AeroFlow](https://github.com/RaisyaSam/AeroFlow)** · Distributed aviation analytics\
-Two synthetic datasets each contain 200 boardings. One covers two flights, the other three. I built a Scala and Apache Spark pipeline that counts flights from operating records so a late passenger manifest can change the load without changing the flight count.
+[Discuss a reconciliation case](https://github.com/RaisyaSam/SettleTrace/issues)
 
-On a two-worker Docker cluster, I traced 854,423 shuffle records to one reducer. Broadcasting a nine-row airport lookup cut the median join time from **1,258 ms to 682 ms** in that experiment.
+</details>
 
-[View the flight network](https://github.com/RaisyaSam/AeroFlow/blob/main/screenshots/network.png) · [Inspect the Spark benchmark](https://github.com/RaisyaSam/AeroFlow/blob/main/docs/performance/README.md) · [Replay an Iceberg correction](https://github.com/RaisyaSam/AeroFlow/blob/main/docs/iceberg.md)
+<details>
+<summary>Do two returns dated Monday cover the same period?</summary>
 
-**[Coingecko](https://github.com/RaisyaSam/Coingecko)** · Market data\
-How do you compare Bitcoin with assets that take weekends off? I use Python to ingest prices from CoinGecko and Massive, keep the history in Parquet and model returns, volatility and correlations in DuckDB. The choice of trading dates matters as much as the formula.
+Bitcoin trades through the weekend. A Monday return for a stock can span three days while Bitcoin’s covers just one. In Coingecko, I calculate each asset’s returns before joining by date. I check the trading calendar before interpreting the correlation.
 
-## How I work
+[Read the calculations](https://github.com/RaisyaSam/Coingecko/blob/main/src/processing/metrics.py) · [Check the missing dates](https://github.com/RaisyaSam/Coingecko/blob/main/output/missing_days_by_asset.csv)
 
-| Stage | Engineering decisions |
-| :--- | :--- |
-| Ingest | Schedule batch and incremental loads with Apache Airflow. Retain source files in AWS S3 for replay. |
-| Model | Use Python, SQL, Apache Spark and dbt to turn source records into Snowflake models with a clear grain. |
-| Verify | Test completeness, reconcile individual payments and monitor freshness. Run automated checks in CI/CD. |
-| Recover | Isolate the affected dates, automate the backfill and compare results before releasing the correction. |
+</details>
 
 <details>
 <summary><code>SELECT * FROM raisya</code></summary>
@@ -121,4 +152,12 @@ SELECT 'Which check would have caught this yesterday?' AS next_question;
 
 </details>
 
-[More work on GitHub](https://github.com/RaisyaSam?tab=repositories) · [Discuss a reconciliation case](https://github.com/RaisyaSam/SettleTrace/issues)
+## Currently exploring
+
+I’m exploring how streaming systems handle events that arrive out of order. I’m also curious about how AI agents could help engineers trace failed jobs back to the source data.
+
+## Connect with me
+
+If you’ve tackled a similar problem, I’d like to hear what worked for you.
+
+[Ask a question in GitHub Issues](https://github.com/RaisyaSam/RaisyaSam/issues) · [More work on GitHub](https://github.com/RaisyaSam?tab=repositories)
