@@ -29,6 +29,10 @@ In this banking simulation, file checksums identify repeat deliveries and paymen
 
 I use Python to collect daily prices from the CoinGecko and Massive APIs, store the history in Parquet and model returns, volatility and correlations in DuckDB.
 
+**[Awesome Data Engineering Incidents](https://github.com/RaisyaSam/awesome-data-engineering-incidents) · Troubleshooting and recovery**
+
+I built 12 interactive labs around data failures in retail, aviation and other industries. In one simulation, Airflow reports success and all four sales files arrive, yet 250 records are missing. [Take the on-call shift](https://raisyasam.github.io/awesome-data-engineering-incidents/#on-call) to investigate the gap, then run SQL in your browser to verify the recovery.
+
 ## Technical expertise
 
 In my work with financial data, I schedule incremental loads with Airflow, retain source files in S3 for replay and check completeness before releasing a backfill.
