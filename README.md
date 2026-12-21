@@ -11,6 +11,8 @@ When a pipeline finishes successfully, my next question is usually *what did the
   <img src="assets/still.svg" width="720" alt="Raisya watches a payment move from source through ingestion and transformation. A failed record returns from quarantine for validation before entering the warehouse.">
 </picture>
 
+[SettleTrace](https://github.com/RaisyaSam/SettleTrace) · [AeroFlow](https://github.com/RaisyaSam/AeroFlow) · [Coingecko](https://github.com/RaisyaSam/Coingecko)
+
 ## The RM0.00 Mystery
 
 A synthetic day-end report from a Malaysian payment processor shows a **net difference of RM0.00**.
@@ -90,6 +92,13 @@ Keep the original delivery for audit. Confirm both references with the processor
 I built a synthetic banking platform to trace missing payments across gateway, settlement and ledger records. The tricky part was distinguishing a replayed file from a genuinely duplicated payout. I use file checksums for one and payment references for the other.
 
 [Reconciliation SQL](https://github.com/RaisyaSam/SettleTrace/blob/main/reconciliation/check.sql) · [Incident playbook](https://github.com/RaisyaSam/SettleTrace/blob/main/docs/incidents/README.md) · [Airflow and MinIO test runs](https://github.com/RaisyaSam/SettleTrace/actions/workflows/validate.yml)
+
+**[AeroFlow](https://github.com/RaisyaSam/AeroFlow)** · Distributed aviation analytics\
+Two synthetic datasets each contain 200 boardings. One covers two flights, the other three. I built a Scala and Apache Spark pipeline that counts flights from operating records so a late passenger manifest can change the load without changing the flight count.
+
+On a two-worker Docker cluster, I traced 854,423 shuffle records to one reducer. Broadcasting a nine-row airport lookup cut the median join time from **1,258 ms to 682 ms** in that experiment.
+
+[View the flight network](https://github.com/RaisyaSam/AeroFlow/blob/main/screenshots/network.png) · [Inspect the Spark benchmark](https://github.com/RaisyaSam/AeroFlow/blob/main/docs/performance/README.md) · [Replay an Iceberg correction](https://github.com/RaisyaSam/AeroFlow/blob/main/docs/iceberg.md)
 
 **[Coingecko](https://github.com/RaisyaSam/Coingecko)** · Market data\
 How do you compare Bitcoin with assets that take weekends off? I use Python to ingest prices from CoinGecko and Massive, keep the history in Parquet and model returns, volatility and correlations in DuckDB. The choice of trading dates matters as much as the formula.
